@@ -297,6 +297,8 @@
       @media (min-width: 64rem) { .map-links { grid-template-columns: repeat(2, 1fr); } }
       .map-links a { display: block; border: 1px solid var(--border); background: var(--surface); padding: .9rem 1rem; text-decoration: none; font-weight: 800; }
       .map-links a span { display: block; color: var(--dim); font-weight: 600; font-size: .88rem; margin-top: .2rem; }
+      .real-map { display: block; margin: .8rem 0; padding: 1.1rem 1.2rem; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 900; font-size: 1.15rem; text-align: center; }
+      .real-map span { display: block; font-weight: 700; font-size: .9rem; margin-top: .25rem; opacity: .92; }
     </style>
   </head>
   <body>
@@ -712,6 +714,7 @@
             ["Wolves Stadium",62,77,0,"Stade de baseball en ruine au sud de la ville."],
             ["Hajin River Heights",81,85,0,"Immeubles au sud-est, près de la rivière."]
           ],
+          real: ["🗺 Ouvrir la vraie carte Hajin","https://codcentral.net/blog/mw4-dmz-map/","La vraie image de la map, zoomable comme Google Maps : glisse, pince, molette, plein écran, tous les marqueurs. Même terrain en Battle Royale."],
           links: [["Carte détaillée de Hajin (mw4map.com)","https://mw4map.com/warzone-hajin-map/","Chaque zone avec sa page détaillée."]] },
         { id: "zodiac", name: "Zodiac", mode: "Warzone · Résurgence", desc: "La nouvelle carte Résurgence de la Saison 1 : usine de drones, 10 zones, tunnels et trains en mouvement à Trackline.",
           land: "M140,120 L560,60 L880,220 L920,620 L700,900 L280,920 L80,640 L70,300 Z",
@@ -727,7 +730,8 @@
             ["Dispatch",58,84,0,"Centre de dispatch au sud, rotations rapides."],
             ["Old Mines",84,82,0,"Anciennes mines au sud-est, tunnels et embuscades."]
           ],
-          links: [["Carte interactive Zodiac (COD Central)","https://codcentral.net/blog/warzone-zodiac-map/","Tous les POI, buy stations, scanners biométriques et véhicules, zoomable."]] },
+          real: ["🗺 Ouvrir la vraie carte Zodiac","https://codcentral.net/blog/warzone-zodiac-map/","La vraie image de la map, zoomable comme Google Maps : POI, buy stations, scanners biométriques, véhicules, plein écran."],
+          links: [["Carte Zodiac (MetaRadar)","https://metaradar.gg/warzone/maps/zodiac","Les 10 POI de Zodiac en carte interactive."]] },
         { id: "rebirth", name: "Rebirth Island", mode: "Warzone · Résurgence", desc: "L'île prison classique, de retour en Résurgence. Petite, intense, combats partout.",
           land: "M220,90 L640,60 L860,300 L820,720 L520,920 L200,860 L90,520 L120,240 Z",
           pois: [
@@ -743,6 +747,7 @@
             ["Harbor",80,82,0,"Port au sud-est."],
             ["Stronghold",16,86,0,"Forteresse au sud-ouest, rotations par l'eau."]
           ],
+          real: ["🗺 Ouvrir la vraie carte Rebirth Island","https://codcentral.net/blog/warzone-rebirth-island-map/","La vraie image de la map, zoomable comme Google Maps : POI, buy stations, scanners biométriques, véhicules, plein écran."],
           links: [["Carte interactive Rebirth (MetaRadar)","https://metaradar.gg/warzone/maps/rebirth-island","POI, buy stations et dépôts de munitions."],
                   ["Carte interactive Verdansk (MetaRadar)","https://metaradar.gg/warzone/maps/verdansk","Verdansk revient en Saison 2 : prépare tes drops."]] }
       ];
@@ -752,11 +757,13 @@
         var m = currentMap();
         var h = '<div class="rise"><section class="blk" style="margin-top:1rem">';
         h += '<h2 class="display">Maps <span class="yellow">🗺</span></h2>';
-        h += '<p class="desc">Balade-toi dans les cartes Warzone : glisse pour te déplacer, pince ou molette pour zoomer, touche un point pour voir la zone. Schémas dessinés par nous, positions approximatives.</p>';
+        h += '<p class="desc">La vraie carte, comme Google Maps : choisis une map, touche le gros bouton, et balade-toi dedans en zoomant au doigt, au trackpad ou à la souris. Les sites de cartes bloquent l\'affichage intégré dans un autre site, donc la vraie carte s\'ouvre en plein écran chez eux.</p>';
         h += '<div class="map-chips">' + MAPS.map(function (x) {
           return '<button type="button" class="clip" data-map="' + x.id + '" aria-pressed="' + (x.id === m.id) + '">' + esc(x.name) + '</button>';
         }).join("") + '</div>';
         h += '<p class="desc"><strong>' + esc(m.name) + '</strong> · ' + esc(m.mode) + '<br>' + esc(m.desc) + '</p>';
+        if (m.real) h += '<a class="real-map clip" href="' + m.real[1] + '" target="_blank" rel="noopener">' + esc(m.real[0]) + '<span>' + esc(m.real[2]) + '</span></a>';
+        h += '<h3 class="fav-game-title display">Schéma rapide (secours, sans quitter le site)</h3>';
         h += '<div class="map-stage" id="map-stage"><div class="map-world" id="map-world">';
         h += '<svg viewBox="0 0 1000 1000" aria-hidden="true"><rect width="1000" height="1000" fill="#0d2b3a"/>';
         for (var i = 100; i < 1000; i += 100) h += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="1000" stroke="rgba(255,255,255,.08)"/><line x1="0" y1="' + i + '" x2="1000" y2="' + i + '" stroke="rgba(255,255,255,.08)"/>';
