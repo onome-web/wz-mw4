@@ -297,6 +297,14 @@
       @media (min-width: 64rem) { .map-links { grid-template-columns: repeat(2, 1fr); } }
       .map-links a { display: block; border: 1px solid var(--border); background: var(--surface); padding: .9rem 1rem; text-decoration: none; font-weight: 800; }
       .map-links a span { display: block; color: var(--dim); font-weight: 600; font-size: .88rem; margin-top: .2rem; }
+
+      /* ---------- Map 3D façon Google Earth (maquette maison) ---------- */
+      .map3d-stage { position: relative; overflow: hidden; border: 1px solid var(--border); background: linear-gradient(#79a6c8,#cfe3ee 55%,#0d2b3a); height: min(74vh, 46rem); min-height: 26rem; touch-action: none; cursor: grab; }
+      .map3d-stage:active { cursor: grabbing; }
+      .map3d-stage:fullscreen { height: 100%; }
+      .map3d-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .map3d-badge { position: absolute; left: .6rem; top: .6rem; z-index: 5; background: rgba(12,16,13,.88); border: 1px solid var(--border); padding: .45rem .65rem; font-weight: 900; }
+      .map3d-badge span { display:block; color: var(--dim); font-size:.78rem; font-weight:700; }
       .real-map { display: block; margin: .8rem 0; padding: 1.1rem 1.2rem; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 900; font-size: 1.15rem; text-align: center; }
       .real-map span { display: block; font-weight: 700; font-size: .9rem; margin-top: .25rem; opacity: .92; }
     </style>
@@ -757,11 +765,17 @@
         var m = currentMap();
         var h = '<div class="rise"><section class="blk" style="margin-top:1rem">';
         h += '<h2 class="display">Maps <span class="yellow">🗺</span></h2>';
-        h += '<p class="desc">La vraie carte, comme Google Maps : choisis une map, touche le gros bouton, et balade-toi dedans en zoomant au doigt, au trackpad ou à la souris. Les sites de cartes bloquent l\'affichage intégré dans un autre site, donc la vraie carte s\'ouvre en plein écran chez eux.</p>';
+        h += '<p class="desc">Balade-toi dans la map en 3D façon Google Earth, directement ici. Pour la vraie image du jeu avec tous les marqueurs, le gros bouton ouvre la carte détaillée en plein écran chez les spécialistes, car ils bloquent l\'affichage intégré dans un autre site.</p>';
         h += '<div class="map-chips">' + MAPS.map(function (x) {
           return '<button type="button" class="clip" data-map="' + x.id + '" aria-pressed="' + (x.id === m.id) + '">' + esc(x.name) + '</button>';
         }).join("") + '</div>';
         h += '<p class="desc"><strong>' + esc(m.name) + '</strong> · ' + esc(m.mode) + '<br>' + esc(m.desc) + '</p>';
+        h += '<h3 class="fav-game-title display">🌍 Balade 3D façon Google Earth</h3>';
+        h += '<p class="desc">Survole la map, tourne autour, descends dans les rues : glisse pour tourner, pince ou molette pour descendre/monter, deux doigts ou clic droit pour te déplacer. Maquette 3D dessinée par nous, pas les fichiers du jeu.</p>';
+        h += '<div class="map3d-stage" id="map3d-stage"><canvas id="map3d-canvas" aria-label="Maquette 3D navigable de ' + esc(m.name) + '"></canvas>';
+        h += '<div class="map3d-badge">' + esc(m.name) + ' en 3D<span>Glisse = tourner · pince/molette = descendre</span></div>';
+        h += '<div class="map-tools"><button type="button" id="m3-zoom-in" aria-label="Descendre">+</button><button type="button" id="m3-zoom-out" aria-label="Monter">−</button><button type="button" id="m3-rotate" aria-label="Rotation automatique">⟳</button><button type="button" id="m3-reset" aria-label="Recentrer">⌂</button><button type="button" id="m3-full" aria-label="Plein écran">⛶</button></div>';
+        h += '<div class="map-hint">Touche un nom de zone pour y voler</div></div>';
         if (m.real) h += '<a class="real-map clip" href="' + m.real[1] + '" target="_blank" rel="noopener">' + esc(m.real[0]) + '<span>' + esc(m.real[2]) + '</span></a>';
         h += '<h3 class="fav-game-title display">Schéma rapide (secours, sans quitter le site)</h3>';
         h += '<div class="map-stage" id="map-stage"><div class="map-world" id="map-world">';
@@ -837,6 +851,214 @@
         });
       }
 
+      /* ---------- Maquette 3D navigable façon Google Earth (canvas maison, aucun asset Activision) ---------- */
+      function seededRand(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+      function landPoints(m) {
+        return m.land.match(/[\d.]+,[\d.]+/g).map(function (q) { var a = q.split(","); return [(+a[0] - 500) / 10, (+a[1] - 500) / 10]; });
+      }
+      function inPoly(x, z, poly) {
+        var inside = false;
+        for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          var xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+          if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+        }
+        return inside;
+      }
+      function buildCity(m) {
+        var poly = landPoints(m), rnd = seededRand(m.id.length * 977 + m.pois.length * 131);
+        var boxes = [], trees = [];
+        m.pois.forEach(function (poi, pi) {
+          var cx = (poi[1] - 50), cz = (poi[2] - 50);
+          var n = poi[3] ? 26 : 16;
+          for (var i = 0; i < n; i++) {
+            var x = cx + (rnd() - .5) * 13, z = cz + (rnd() - .5) * 13;
+            if (!inPoly(x, z, poly)) continue;
+            var tall = poi[3] ? 3.2 : 2.1;
+            boxes.push({ x: x, z: z, w: 1.1 + rnd() * 1.9, d: 1.1 + rnd() * 1.9, h: .8 + Math.pow(rnd(), 1.6) * tall, c: rnd(), poi: pi });
+          }
+          boxes.push({ x: cx, z: cz, w: 2.6, d: 2.6, h: poi[3] ? 5.2 : 3.6, c: .15, poi: pi, tower: true });
+        });
+        for (var k = 0; k < 420; k++) {
+          var x2 = (rnd() - .5) * 96, z2 = (rnd() - .5) * 96;
+          if (!inPoly(x2, z2, poly)) continue;
+          if (rnd() < .42) trees.push({ x: x2, z: z2, s: .7 + rnd() * .8 });
+          else boxes.push({ x: x2, z: z2, w: .9 + rnd() * 1.5, d: .9 + rnd() * 1.5, h: .6 + Math.pow(rnd(), 2) * 1.8, c: rnd() });
+        }
+        return { poly: poly, boxes: boxes, trees: trees };
+      }
+      function initMap3d() {
+        var stage = document.getElementById("map3d-stage"), cv = document.getElementById("map3d-canvas");
+        if (!stage || !cv) return;
+        var m = currentMap(), city = buildCity(m), ctx = cv.getContext("2d");
+        if (!state.cam3d || state.cam3d.map !== m.id) state.cam3d = { map: m.id, yaw: -.6, pitch: .92, dist: 118, tx: 0, tz: 0, spin: false };
+        var cam = state.cam3d, labels = [], raf = 0, fly = null;
+        function resize() {
+          var dpr = Math.min(2, window.devicePixelRatio || 1);
+          cv.width = stage.clientWidth * dpr; cv.height = stage.clientHeight * dpr;
+          draw();
+        }
+        function project(x, y, z) {
+          var dx = x - cam.tx, dz = z - cam.tz;
+          var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+          var rx = dx * cy - dz * sy, rz = dx * sy + dz * cy;
+          var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+          var ry = y * cp - rz * sp, depth = y * sp + rz * cp + cam.dist;
+          if (depth < 4) return null;
+          var f = cv.height * 1.05 / depth;
+          return { x: cv.width / 2 + rx * f, y: cv.height / 2 - ry * f, d: depth, f: f };
+        }
+        function shade(c, f) {
+          var pal = [[196,178,150],[168,158,140],[150,160,168],[176,150,128],[140,150,138],[190,170,160]];
+          var b = pal[Math.floor(c * pal.length) % pal.length];
+          return "rgb(" + Math.round(b[0]*f) + "," + Math.round(b[1]*f) + "," + Math.round(b[2]*f) + ")";
+        }
+        function poly3(pts, fill) {
+          var pr = pts.map(function (q) { return project(q[0], q[1], q[2]); });
+          if (pr.some(function (q) { return !q; })) return;
+          ctx.beginPath(); ctx.moveTo(pr[0].x, pr[0].y);
+          for (var i = 1; i < pr.length; i++) ctx.lineTo(pr[i].x, pr[i].y);
+          ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+        }
+        function draw() {
+          var W = cv.width, H = cv.height; if (!W) return;
+          var sky = ctx.createLinearGradient(0, 0, 0, H);
+          sky.addColorStop(0, "#6f9fc4"); sky.addColorStop(.52, "#cfe3ee"); sky.addColorStop(.53, "#17506e"); sky.addColorStop(1, "#0d2b3a");
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+          // eau
+          poly3([[-130,0,-130],[130,0,-130],[130,0,130],[-130,0,130]], "#17506e");
+          // île : éventail de triangles depuis le centre
+          for (var i = 0; i < city.poly.length; i++) {
+            var a = city.poly[i], b = city.poly[(i + 1) % city.poly.length];
+            poly3([[0,.15,0],[a[0],.15,a[1]],[b[0],.15,b[1]]], i % 2 ? "#5d7050" : "#667a55");
+            poly3([[a[0],.15,a[1]],[b[0],.15,b[1]],[b[0],-1.6,b[1]],[a[0],-1.6,a[1]]], "#8a7a5c");
+          }
+          // routes entre zones
+          ctx.lineCap = "round";
+          for (var r = 0; r < m.pois.length - 1; r++) {
+            var p1 = project(m.pois[r][1]-50, .3, m.pois[r][2]-50), p2 = project(m.pois[r+1][1]-50, .3, m.pois[r+1][2]-50);
+            if (!p1 || !p2) continue;
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = "rgba(60,58,52,.75)"; ctx.lineWidth = Math.max(1.5, p1.f * .55); ctx.stroke();
+          }
+          // faces triées par profondeur
+          var faces = [];
+          city.boxes.forEach(function (bx) {
+            var x0 = bx.x-bx.w/2, x1 = bx.x+bx.w/2, z0 = bx.z-bx.d/2, z1 = bx.z+bx.d/2, h = bx.h;
+            var c = project(bx.x, h/2, bx.z); if (!c) return;
+            faces.push({ d: c.d, pts: [[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]], fill: shade(bx.c, 1.08) });
+            faces.push({ d: c.d, pts: [[x0,0,z1],[x1,0,z1],[x1,h,z1],[x0,h,z1]], fill: shade(bx.c, .82) });
+            faces.push({ d: c.d, pts: [[x1,0,z0],[x1,0,z1],[x1,h,z1],[x1,h,z0]], fill: shade(bx.c, .66) });
+            faces.push({ d: c.d, pts: [[x0,0,z0],[x0,0,z1],[x0,h,z1],[x0,h,z0]], fill: shade(bx.c, .74) });
+            faces.push({ d: c.d, pts: [[x0,0,z0],[x1,0,z0],[x1,h,z0],[x0,h,z0]], fill: shade(bx.c, .92) });
+          });
+          city.trees.forEach(function (tr) {
+            var c = project(tr.x, tr.s, tr.z); if (!c) return;
+            faces.push({ d: c.d, tree: tr, c: c });
+          });
+          faces.sort(function (a, b) { return b.d - a.d; });
+          faces.forEach(function (fc) {
+            if (fc.tree) {
+              var s = fc.c.f * fc.tree.s;
+              ctx.beginPath(); ctx.moveTo(fc.c.x, fc.c.y - s * 1.5);
+              ctx.lineTo(fc.c.x - s * .55, fc.c.y + s * .4); ctx.lineTo(fc.c.x + s * .55, fc.c.y + s * .4);
+              ctx.closePath(); ctx.fillStyle = "#3f6038"; ctx.fill();
+            } else poly3(fc.pts, fc.fill);
+          });
+          // étiquettes zones
+          labels = [];
+          var dpr = Math.min(2, window.devicePixelRatio || 1);
+          m.pois.forEach(function (poi, idx) {
+            var top = poi[3] ? 6.4 : 4.8;
+            var pr = project(poi[1]-50, top, poi[2]-50); if (!pr) return;
+            var fs = Math.max(11*dpr, Math.min(17*dpr, pr.f * 1.15));
+            ctx.font = "900 " + fs + "px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.lineWidth = 4*dpr; ctx.strokeStyle = "rgba(0,0,0,.75)";
+            ctx.strokeText(poi[0], pr.x, pr.y);
+            ctx.fillStyle = poi[3] ? "#ffb3ab" : "#ffffff";
+            ctx.fillText(poi[0], pr.x, pr.y);
+            ctx.beginPath(); ctx.arc(pr.x, pr.y + fs*.55, 3.2*dpr, 0, 7);
+            ctx.fillStyle = poi[3] ? "#e5484d" : "#a3e635"; ctx.fill();
+            labels.push({ idx: idx, x: pr.x/dpr, y: pr.y/dpr });
+          });
+        }
+        function loop() {
+          if (fly) {
+            cam.tx += (fly.x - cam.tx) * .09; cam.tz += (fly.z - cam.tz) * .09;
+            cam.dist += (fly.dist - cam.dist) * .09;
+            if (Math.abs(fly.x-cam.tx) < .2 && Math.abs(fly.dist-cam.dist) < .6) fly = null;
+            draw();
+          } else if (cam.spin) { cam.yaw += .0045; draw(); }
+          raf = requestAnimationFrame(loop);
+        }
+        cancelAnimationFrame(state.raf3d || 0); loop(); state.raf3d = raf;
+        resize();
+        var pointers = {}, lastDist = 0, moved = 0, downAt = 0;
+        stage.addEventListener("pointerdown", function (e) {
+          pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = 0; downAt = Date.now();
+          stage.setPointerCapture(e.pointerId);
+        });
+        stage.addEventListener("pointermove", function (e) {
+          var prev = pointers[e.pointerId]; if (!prev) return;
+          var ids = Object.keys(pointers);
+          if (ids.length === 2) {
+            pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+            var a = pointers[ids[0]], b = pointers[ids[1]];
+            var d = Math.hypot(a.x-b.x, a.y-b.y);
+            if (lastDist) cam.dist = Math.min(190, Math.max(26, cam.dist * lastDist / d));
+            lastDist = d; moved += 10; draw();
+          } else {
+            var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+            moved += Math.abs(dx) + Math.abs(dy);
+            if (e.buttons === 2 || e.shiftKey) {
+              var k = cam.dist / 900, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+              cam.tx -= (dx * cy + dy * sy) * k; cam.tz -= (-dx * sy + dy * cy) * k;
+              cam.tx = Math.max(-55, Math.min(55, cam.tx)); cam.tz = Math.max(-55, Math.min(55, cam.tz));
+            } else {
+              cam.yaw -= dx * .0055;
+              cam.pitch = Math.max(.22, Math.min(1.38, cam.pitch + dy * .0042));
+            }
+            pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+            draw();
+          }
+        });
+        function endP(e) {
+          var wasTap = moved < 8 && Date.now() - downAt < 450 && Object.keys(pointers).length === 1;
+          delete pointers[e.pointerId];
+          if (Object.keys(pointers).length < 2) lastDist = 0;
+          if (wasTap && !e.target.closest(".map-tools")) {
+            var r = stage.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top, best = null, bd = 60;
+            labels.forEach(function (L) { var d = Math.hypot(L.x-lx, L.y-ly); if (d < bd) { bd = d; best = L; } });
+            if (best) {
+              var poi = m.pois[best.idx];
+              state.poi = best.idx;
+              fly = { x: poi[1]-50, z: poi[2]-50, dist: 46 };
+              var info = document.querySelector(".poi-info");
+              if (info) info.innerHTML = '<h3 class="display">' + esc(poi[0]) + (poi[3] ? ' 🔴' : '') + '</h3><p class="desc" style="margin:0">' + esc(poi[4]) + '</p>';
+            }
+          }
+        }
+        stage.addEventListener("pointerup", endP);
+        stage.addEventListener("pointercancel", endP);
+        stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        stage.addEventListener("wheel", function (e) {
+          e.preventDefault();
+          cam.dist = Math.min(190, Math.max(26, cam.dist * (e.deltaY < 0 ? .88 : 1.14)));
+          draw();
+        }, { passive: false });
+        stage.addEventListener("dblclick", function (e) { if (!e.target.closest(".map-tools")) { cam.dist = Math.max(26, cam.dist * .62); draw(); } });
+        document.getElementById("m3-zoom-in").addEventListener("click", function () { cam.dist = Math.max(26, cam.dist * .72); draw(); });
+        document.getElementById("m3-zoom-out").addEventListener("click", function () { cam.dist = Math.min(190, cam.dist * 1.38); draw(); });
+        document.getElementById("m3-rotate").addEventListener("click", function () { cam.spin = !cam.spin; });
+        document.getElementById("m3-reset").addEventListener("click", function () { cam.yaw = -.6; cam.pitch = .92; cam.dist = 118; cam.tx = 0; cam.tz = 0; fly = null; draw(); });
+        document.getElementById("m3-full").addEventListener("click", function () {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else if (stage.requestFullscreen) stage.requestFullscreen();
+          setTimeout(resize, 350);
+        });
+        window.addEventListener("resize", resize);
+      }
+
       var TABS = [["warzone", "WZ", "Warzone"], ["mw4", "MW4", "MW4 Multi"], ["conseiller", "◎", "Conseiller"], ["maps", "🗺", "Maps"], ["favoris", "★", "Favoris"]];
       function renderTabs() {
         var n = favCount();
@@ -852,7 +1074,7 @@
         var app = document.getElementById("app");
         if (state.view === "warzone" || state.view === "mw4") app.innerHTML = metaViewHTML(state.view);
         else if (state.view === "conseiller") app.innerHTML = advisorHTML();
-        else if (state.view === "maps") { app.innerHTML = mapsHTML(); initMap(); }
+        else if (state.view === "maps") { app.innerHTML = mapsHTML(); initMap3d(); initMap(); }
         else app.innerHTML = favsHTML();
         renderTabs();
         var search = document.getElementById("search");
