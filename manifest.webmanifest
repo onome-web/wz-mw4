@@ -1,0 +1,25 @@
+{
+  "name": "Meta Warzone",
+  "short_name": "Meta Warzone",
+  "description": "Tier lists Warzone et MW4, images des armes, plans d'arme avec codes copiables et conseiller de loadout par style de jeu.",
+  "lang": "fr",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#0c100d",
+  "background_color": "#0c100d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
