@@ -307,6 +307,11 @@
       .map3d-badge span { display:block; color: var(--dim); font-size:.78rem; font-weight:700; }
       .real-map { display: block; margin: .8rem 0; padding: 1.1rem 1.2rem; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 900; font-size: 1.15rem; text-align: center; }
       .real-map span { display: block; font-weight: 700; font-size: .9rem; margin-top: .25rem; opacity: .92; }
+      .map-video { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--border); overflow: hidden; margin: .6rem 0 1rem; }
+      .map-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+      .map-video button { position: absolute; inset: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 42%, #274b3a, #0a1418 72%); color: #fff; font-weight: 900; font-size: 1.15rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; cursor: pointer; }
+      .map-video button .play { width: 4.2rem; height: 4.2rem; border-radius: 50%; background: #e11d48; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+      .map-video button span.small { font-size: .88rem; font-weight: 700; opacity: .9; padding: 0 1rem; text-align: center; }
     </style>
   </head>
   <body>
@@ -722,6 +727,7 @@
             ["Wolves Stadium",62,77,0,"Stade de baseball en ruine au sud de la ville."],
             ["Hajin River Heights",81,85,0,"Immeubles au sud-est, près de la rivière."]
           ],
+          video: ["iOfYGojxFE0","Trailer officiel Saison 1 Hajin Conflict (chaîne Call of Duty) : la vraie map Hajin comme dans le jeu, en survol et en action."],
           real: ["🗺 Ouvrir la vraie carte Hajin","https://codcentral.net/blog/mw4-dmz-map/","La vraie image de la map, zoomable comme Google Maps : glisse, pince, molette, plein écran, tous les marqueurs. Même terrain en Battle Royale."],
           links: [["Carte détaillée de Hajin (mw4map.com)","https://mw4map.com/warzone-hajin-map/","Chaque zone avec sa page détaillée."]] },
         { id: "zodiac", name: "Zodiac", mode: "Warzone · Résurgence", desc: "La nouvelle carte Résurgence de la Saison 1 : usine de drones, 10 zones, tunnels et trains en mouvement à Trackline.",
@@ -738,6 +744,7 @@
             ["Dispatch",58,84,0,"Centre de dispatch au sud, rotations rapides."],
             ["Old Mines",84,82,0,"Anciennes mines au sud-est, tunnels et embuscades."]
           ],
+          video: ["aQt2kVn4DvU","Trailer officiel de la map Zodiac (chaîne Call of Duty) : visite des zones de la vraie map, comme dans le jeu."],
           real: ["🗺 Ouvrir la vraie carte Zodiac","https://codcentral.net/blog/warzone-zodiac-map/","La vraie image de la map, zoomable comme Google Maps : POI, buy stations, scanners biométriques, véhicules, plein écran."],
           links: [["Carte Zodiac (MetaRadar)","https://metaradar.gg/warzone/maps/zodiac","Les 10 POI de Zodiac en carte interactive."]] },
         { id: "rebirth", name: "Rebirth Island", mode: "Warzone · Résurgence", desc: "L'île prison classique, de retour en Résurgence. Petite, intense, combats partout.",
@@ -755,6 +762,7 @@
             ["Harbor",80,82,0,"Port au sud-est."],
             ["Stronghold",16,86,0,"Forteresse au sud-ouest, rotations par l'eau."]
           ],
+          video: ["Xz69gRWO43s","Trailer officiel du retour de Rebirth Island (chaîne Call of Duty) : la vraie île prison comme dans le jeu."],
           real: ["🗺 Ouvrir la vraie carte Rebirth Island","https://codcentral.net/blog/warzone-rebirth-island-map/","La vraie image de la map, zoomable comme Google Maps : POI, buy stations, scanners biométriques, véhicules, plein écran."],
           links: [["Carte interactive Rebirth (MetaRadar)","https://metaradar.gg/warzone/maps/rebirth-island","POI, buy stations et dépôts de munitions."],
                   ["Carte interactive Verdansk (MetaRadar)","https://metaradar.gg/warzone/maps/verdansk","Verdansk revient en Saison 2 : prépare tes drops."]] }
@@ -765,12 +773,17 @@
         var m = currentMap();
         var h = '<div class="rise"><section class="blk" style="margin-top:1rem">';
         h += '<h2 class="display">Maps <span class="yellow">🗺</span></h2>';
-        h += '<p class="desc">Balade-toi dans la map en 3D façon Google Earth, directement ici. Pour la vraie image du jeu avec tous les marqueurs, le gros bouton ouvre la carte détaillée en plein écran chez les spécialistes, car ils bloquent l\'affichage intégré dans un autre site.</p>';
+        h += '<p class="desc">D\'abord le survol vidéo officiel : la vraie map, exactement comme dans le jeu. Ensuite la balade 3D façon Google Earth, directement ici. Pour la vraie image du jeu avec tous les marqueurs, le gros bouton ouvre la carte détaillée en plein écran chez les spécialistes, car ils bloquent l\'affichage intégré dans un autre site.</p>';
         h += '<div class="map-chips">' + MAPS.map(function (x) {
           return '<button type="button" class="clip" data-map="' + x.id + '" aria-pressed="' + (x.id === m.id) + '">' + esc(x.name) + '</button>';
         }).join("") + '</div>';
         h += '<p class="desc"><strong>' + esc(m.name) + '</strong> · ' + esc(m.mode) + '<br>' + esc(m.desc) + '</p>';
-        h += '<h3 class="fav-game-title display">🌍 Balade 3D façon Google Earth</h3>';
+        if (m.video) {
+          h += '<h3 class="fav-game-title display">🎬 Survol de la vraie map (comme dans le jeu)</h3>';
+          h += '<p class="desc">' + esc(m.video[1]) + ' Touche pour lancer, plein écran avec le bouton du lecteur.</p>';
+          h += '<div class="map-video"><button type="button" data-video="' + m.video[0] + '" data-video-title="Survol officiel ' + esc(m.name) + '" aria-label="Lancer le survol vidéo officiel de ' + esc(m.name) + '"><span class="play">▶</span>Survol de la vraie map ' + esc(m.name) + '<span class="small">Vidéo officielle Call of Duty, intégrée depuis YouTube</span></button></div>';
+        }
+        h += '<h3 class="fav-game-title display">🌍 Balade 3D façon Google Earth (maquette)</h3>';
         h += '<p class="desc">Survole la map, tourne autour, descends dans les rues : glisse pour tourner, pince ou molette pour descendre/monter, deux doigts ou clic droit pour te déplacer. Maquette 3D dessinée par nous, pas les fichiers du jeu.</p>';
         h += '<div class="map3d-stage" id="map3d-stage"><canvas id="map3d-canvas" aria-label="Maquette 3D navigable de ' + esc(m.name) + '"></canvas>';
         h += '<div class="map3d-badge">' + esc(m.name) + ' en 3D<span>Glisse = tourner · pince/molette = descendre</span></div>';
@@ -801,6 +814,9 @@
         }); });
         h += '</div>';
         h += '<h3 class="fav-game-title display">Maps MW4 Multi (6v6)</h3><p class="desc">' + MW4_MAPS.join(" · ") + '</p>';
+        h += '<h3 class="fav-game-title display">🎬 Les vraies maps MW4 Multi (comme dans le jeu)</h3>';
+        h += '<p class="desc">Trailer officiel du multijoueur MW4 (chaîne Call of Duty) : les 12 maps 6v6 en action, exactement comme dans le jeu.</p>';
+        h += '<div class="map-video"><button type="button" data-video="qeFVhw4YNbM" data-video-title="Trailer officiel MW4 Multi" aria-label="Lancer le trailer officiel des maps MW4 Multi"><span class="play">▶</span>Survol des maps MW4 Multi<span class="small">Vidéo officielle Call of Duty, intégrée depuis YouTube</span></button></div>';
         h += '<p class="desc">Pas encore de plan détaillé pour le multi : dis-moi quelles maps tu veux en premier et je les ajoute.</p>';
         h += '</section></div>';
         return h;
@@ -1144,7 +1160,7 @@
       });
 
       document.addEventListener("click", function (e) {
-        var el = e.target.closest("[data-view],[data-fav],[data-copy],[data-plan],[data-role],[data-adv-game],[data-adv-style],[data-adv-pref],[data-adv-back],[data-adv-alt],[data-adv-restart],[data-goto],[data-map],[data-poi],#clear-search,#reset-filters");
+        var el = e.target.closest("[data-view],[data-fav],[data-copy],[data-plan],[data-role],[data-adv-game],[data-adv-style],[data-adv-pref],[data-adv-back],[data-adv-alt],[data-adv-restart],[data-goto],[data-map],[data-poi],[data-video],#clear-search,#reset-filters");
         if (!el) return;
         if (el.hasAttribute("data-view")) {
           state.view = el.getAttribute("data-view");
@@ -1155,6 +1171,9 @@
           state.view = el.getAttribute("data-goto");
           render(false);
           window.scrollTo(0, 0);
+        } else if (el.hasAttribute("data-video")) {
+          var box = el.parentNode;
+          box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + el.getAttribute("data-video") + '?autoplay=1&rel=0" title="' + el.getAttribute("data-video-title") + '" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
         } else if (el.hasAttribute("data-map")) {
           state.mapId = el.getAttribute("data-map"); state.poi = null;
           render(true);
