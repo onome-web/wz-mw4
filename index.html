@@ -167,6 +167,38 @@
       .style-btn[aria-checked="true"] { border-color: var(--lime); background: var(--surface2); }
       .style-btn .name { font-size: 1rem; text-transform: uppercase; }
       .style-btn .d { display: block; margin-top: .15rem; font-size: .88rem; color: var(--dim); }
+
+      /* ---------- Advisor wizard ---------- */
+      .adv-progress { margin-top:1rem; }
+      .adv-progress .lbl { display:flex; justify-content:space-between; font-size:.78rem; font-weight:900; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
+      .adv-bar { margin-top:.45rem; height:.55rem; background:var(--surface2); overflow:hidden; }
+      .adv-bar i { display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--lime)); transition:width .35s ease; }
+      .adv-q { margin:1.1rem 0 0; font-size:1.55rem; line-height:1.12; text-transform:uppercase; }
+      .adv-sub { margin:.4rem 0 0; color:var(--dim); font-size:.95rem; line-height:1.5; }
+      .adv-choices { display:grid; gap:.75rem; margin-top:1rem; }
+      @media (min-width:640px){ .adv-choices.two{grid-template-columns:1fr 1fr;} }
+      .adv-choice { position:relative; display:flex; align-items:center; gap:1rem; width:100%; min-height:5.2rem; text-align:left;
+        border:2px solid var(--border); background:var(--surface); padding:1rem; overflow:hidden; }
+      .adv-choice:active { transform:scale(.985); }
+      .adv-choice:hover { border-color:rgba(163,230,53,.65); }
+      .adv-choice .ic { flex:none; width:3.4rem; height:3.4rem; display:flex; align-items:center; justify-content:center;
+        background:var(--surface2); font-size:1.7rem; }
+      .adv-choice .ic img { width:100%; height:100%; object-fit:contain; padding:.25rem; }
+      .adv-choice .t { display:block; font-size:1.15rem; text-transform:uppercase; line-height:1.1; }
+      .adv-choice .d { display:block; margin-top:.25rem; color:var(--dim); font-size:.9rem; line-height:1.4; font-weight:600; }
+      .adv-choice .go { margin-left:auto; flex:none; color:var(--accent); font-size:1.6rem; font-weight:900; }
+      .adv-back { margin-top:1rem; padding:.8rem 1rem; background:var(--surface2); font-weight:900; text-transform:uppercase; font-size:.85rem; }
+      .adv-recap { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }
+      .adv-recap button { padding:.7rem .85rem; background:var(--surface2); border:1px solid var(--border); font-weight:900; font-size:.85rem; }
+      .adv-recap button b { color:var(--lime); }
+      .adv-why { margin-top:1rem; border-left:4px solid var(--lime); background:var(--surface); padding:.9rem 1rem; font-size:1rem; line-height:1.55; }
+      .adv-why b { color:var(--lime); }
+      .adv-actions { display:grid; gap:.6rem; margin-top:1rem; }
+      @media (min-width:640px){ .adv-actions{grid-template-columns:1fr 1fr;} }
+      .adv-actions button { min-height:3.6rem; padding:.9rem 1rem; font-weight:900; text-transform:uppercase; font-size:.92rem; }
+      .adv-actions .main { background:var(--accent); color:var(--on-accent); }
+      .adv-actions .soft { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+      @media (prefers-reduced-motion: reduce){ .adv-bar i{transition:none;} .adv-choice:active{transform:none;} }
       .alt-title { margin: 1.5rem 0 0; font-size: .85rem; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
       .fav-game-title { margin: 1.25rem 0 0; font-size: 1.1rem; text-transform: uppercase; }
       .fav-game-title .n { font-size: .85rem; color: var(--dim); }
@@ -331,14 +363,22 @@
       };
       var ROLE_FILTERS = [["toutes","Toutes"],["longue","Longue portée"],["proche","Courte portée"],["sniper","Sniper"],["support","Support"],["polyvalent","Polyvalent"]];
       var STYLES = [
-        { id: "equilibre", label: "Équilibré", desc: "Le duo meta du moment, longue + courte portée", primary: ["longue","polyvalent"], secondary: ["proche","support"] },
-        { id: "rush", label: "Rush agressif", desc: "Tu fonces dans les bâtiments, mitraillette d'abord", primary: ["proche"], secondary: ["longue","polyvalent","support"] },
-        { id: "distance", label: "Longue distance", desc: "Tu tiens les lignes et tu lasers de loin", primary: ["longue"], secondary: ["support","proche"] },
-        { id: "sniper", label: "Sniper", desc: "Un tir, un kill, avec un soutien pour le proche", primary: ["sniper"], secondary: ["support","proche","polyvalent"] },
-        { id: "debutant", label: "Débutant", desc: "Facile à contrôler, pardonne les erreurs", primary: ["polyvalent","longue"], secondary: ["proche","support"] }
+        { id: "equilibre", icon: "⚖️", label: "Équilibré", desc: "Le duo meta du moment, longue + courte portée", primary: ["longue","polyvalent"], secondary: ["proche","support"] },
+        { id: "rush", icon: "⚡", label: "Rush agressif", desc: "Tu fonces dans les bâtiments, mitraillette d'abord", primary: ["proche"], secondary: ["longue","polyvalent","support"] },
+        { id: "distance", icon: "🎯", label: "Longue distance", desc: "Tu tiens les lignes et tu lasers de loin", primary: ["longue"], secondary: ["support","proche"] },
+        { id: "sniper", icon: "🔭", label: "Sniper", desc: "Un tir, un kill, avec un soutien pour le proche", primary: ["sniper"], secondary: ["support","proche","polyvalent"] },
+        { id: "debutant", icon: "🌱", label: "Débutant", desc: "Facile à contrôler, pardonne les erreurs", primary: ["polyvalent","longue"], secondary: ["proche","support"] }
       ];
 
-      var state = { view: "warzone", search: "", role: "toutes", styleId: "equilibre", advisorGame: "warzone" };
+      var PREFS = [
+        { id: "meta", icon: "👑", label: "Le plus fort possible", desc: "La meta pure, même si elle demande un peu de skill" },
+        { id: "facile", icon: "😌", label: "Facile à contrôler", desc: "Peu de recul, ça pardonne quand tu rates quelques balles" },
+        { id: "degats", icon: "💥", label: "Gros dégâts", desc: "Tu veux fondre les ennemis le plus vite possible" },
+        { id: "mobile", icon: "🏃", label: "Bouger vite", desc: "Mobilité et visée éclair pour gagner les duels de près" }
+      ];
+      var EASY = ["Cronen Osprey", "Han 86", "M4", "VEL 46", "Axion"];
+
+      var state = { view: "warzone", search: "", role: "toutes", styleId: "equilibre", advisorGame: "warzone", advStep: 0, advPref: "meta", advAlt: 0 };
       var favs = {};
       try { favs = JSON.parse(localStorage.getItem("meta-warzone-favs") || "{}") || {}; } catch (e) { favs = {}; }
       function saveFavs() { try { localStorage.setItem("meta-warzone-favs", JSON.stringify(favs)); } catch (e) {} }
@@ -474,40 +514,93 @@
         return h;
       }
 
+      function advScore(w, roles) {
+        var score = 100 - w.rank * 4 + (w.tier === "S" ? 30 : w.tier === "A" ? 18 : w.tier === "B" ? 8 : 0);
+        if (roles.indexOf(w.role) !== -1) score += 45; else score -= 25;
+        if (state.advPref === "facile" && EASY.indexOf(w.name) !== -1) score += 34;
+        if (state.advPref === "degats" && w.ttk) score += Math.max(0, 30 - (parseInt(w.ttk, 10) - 240) / 12);
+        if (state.advPref === "mobile" && (w.role === "proche" || w.cls === "Mitraillette")) score += 32;
+        if (state.styleId === "debutant" && EASY.indexOf(w.name) !== -1) score += 22;
+        return score;
+      }
+      function advPick(list, roles, excludeKeys, offset) {
+        var ranked = list.filter(function (w) { return excludeKeys.indexOf(key(w)) === -1; })
+          .sort(function (a, b) { return advScore(b, roles) - advScore(a, roles); });
+        return ranked[offset || 0] || ranked[0] || null;
+      }
+      function advProgress(step) {
+        var pct = Math.round(((step + 1) / 3) * 100);
+        return '<div class="adv-progress"><div class="lbl"><span>Étape ' + (step + 1) + ' sur 3</span><span>' +
+          ["Ton mode", "Ton style", "Ta préférence"][step] + '</span></div>' +
+          '<div class="adv-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div></div>';
+      }
+      function advChoice(attr, val, iconHTML, title, desc) {
+        return '<button type="button" class="adv-choice clip" ' + attr + '="' + val + '">' +
+          '<span class="ic" aria-hidden="true">' + iconHTML + '</span>' +
+          '<span><span class="t display">' + esc(title) + '</span><span class="d">' + esc(desc) + '</span></span>' +
+          '<span class="go" aria-hidden="true">›</span></button>';
+      }
       function advisorHTML() {
-        var style = STYLES.filter(function (s) { return s.id === state.styleId; })[0] || STYLES[0];
-        var list = gameWeapons(state.advisorGame);
-        var p = bestFor(list, style.primary);
-        var s2 = p ? bestFor(list, style.secondary, key(p)) : null;
-        var alt = p ? list.filter(function (w) { return w.role === p.role && key(w) !== key(p); }).sort(byRank)[0] : null;
+        var style = STYLES.filter(function (x) { return x.id === state.styleId; })[0] || STYLES[0];
+        var pref = PREFS.filter(function (x) { return x.id === state.advPref; })[0] || PREFS[0];
         var h = '<div class="rise"><section class="blk" style="margin-top:1rem">';
-        h += '<h2 class="display">Conseiller <span class="orange">de loadout</span></h2>';
-        h += '<p class="desc">Choisis ton jeu, puis ton style de jeu : on te sort le duo meta fait pour toi, avec les plans d\'arme.</p>';
-        h += '<div class="game-toggle" role="tablist" aria-label="Jeu du conseiller">';
-        ["warzone", "mw4"].forEach(function (g) {
-          h += '<button type="button" role="tab" class="display clip" data-advisor-game="' + g + '" aria-selected="' + (state.advisorGame === g) + '">' + GAME_LABEL[g] + "</button>";
-        });
-        h += '</div><div class="styles" role="radiogroup" aria-label="Ton style de jeu">';
-        STYLES.forEach(function (s) {
-          var on = state.styleId === s.id;
-          h += '<button type="button" role="radio" class="style-btn clip" data-style="' + s.id + '" aria-checked="' + on + '">' +
-            '<span class="name display">' + (on ? "▶ " : "") + esc(s.label) + '</span><span class="d">' + esc(s.desc) + "</span></button>";
-        });
-        h += "</div></section>";
+        h += '<h2 class="display">Trouve ton <span class="orange">arme parfaite</span></h2>';
+
+        if (state.advStep === 0) {
+          h += advProgress(0);
+          h += '<h3 class="adv-q display">Tu joues à quoi ?</h3><p class="adv-sub">Touche ton mode, on s\'occupe du reste.</p>';
+          h += '<div class="adv-choices two">';
+          h += advChoice("data-adv-game", "warzone", '<img src="' + WEAPON_IMG["axion"] + '" alt="" />', "Warzone", "Battle royale : on te prépare un duo longue + courte portée");
+          h += advChoice("data-adv-game", "mw4", '<img src="' + WEAPON_IMG["vel-46"] + '" alt="" />', "MW4 Multi", "Multijoueur : une arme principale taillée pour ton style");
+          h += '</div></section></div>';
+          return h;
+        }
+        if (state.advStep === 1) {
+          h += advProgress(1);
+          h += '<h3 class="adv-q display">Tu joues comment ?</h3><p class="adv-sub">Sois honnête, c\'est pour te donner l\'arme qui te va vraiment.</p>';
+          h += '<div class="adv-choices">';
+          STYLES.forEach(function (st) {
+            h += advChoice("data-adv-style", st.id, st.icon, st.label, st.desc);
+          });
+          h += '</div><button type="button" class="adv-back clip" data-adv-back="0">← Changer de mode</button></section></div>';
+          return h;
+        }
+        if (state.advStep === 2) {
+          h += advProgress(2);
+          h += '<h3 class="adv-q display">Tu préfères quoi ?</h3><p class="adv-sub">Dernier choix, et on te sort ton loadout.</p>';
+          h += '<div class="adv-choices">';
+          PREFS.forEach(function (pr) {
+            h += advChoice("data-adv-pref", pr.id, pr.icon, pr.label, pr.desc);
+          });
+          h += '</div><button type="button" class="adv-back clip" data-adv-back="1">← Changer de style</button></section></div>';
+          return h;
+        }
+
+        var list = gameWeapons(state.advisorGame);
+        var p = advPick(list, style.primary, [], state.advAlt);
+        var s2 = p ? advPick(list, style.secondary, [key(p)], 0) : null;
+        h += '<p class="desc">Voici le loadout fait pour toi. Touche une réponse pour la changer.</p>';
+        h += '<div class="adv-recap" aria-label="Tes réponses, touche pour changer">';
+        h += '<button type="button" data-adv-back="0">Mode : <b>' + GAME_LABEL[state.advisorGame] + '</b> ✎</button>';
+        h += '<button type="button" data-adv-back="1">Style : <b>' + esc(style.label) + '</b> ✎</button>';
+        h += '<button type="button" data-adv-back="2">Préférence : <b>' + esc(pref.label) + '</b> ✎</button>';
+        h += '</div>';
         if (p && s2) {
-          h += '<section class="blk"><h2 class="display">Ton duo <span class="lime">' + esc(style.label) + "</span> " + GAME_LABEL[state.advisorGame] + "</h2>";
-          h += '<p class="desc">Arme principale : ' + esc(p.name) + " (tier " + p.tier + ", " + ROLE_LABEL[p.role].toLowerCase() + "). " + esc(p.note) +
-            " En secondaire, " + esc(s2.name) + " couvre " + ROLE_LABEL[s2.role].toLowerCase() + ". " + esc(s2.note) + "</p>";
+          h += '<div class="adv-why">🎯 <b>Pourquoi ce choix ?</b> En ' + GAME_LABEL[state.advisorGame] + ', style ' +
+            esc(style.label.toLowerCase()) + ', la <b>' + esc(p.name) + '</b> (tier ' + p.tier + ') est ton meilleur pari : ' +
+            esc(p.note.charAt(0).toLowerCase() + p.note.slice(1)) + ' La <b>' + esc(s2.name) +
+            '</b> couvre le reste en ' + ROLE_LABEL[s2.role].toLowerCase() + '.</div>';
+          h += '<section class="blk" style="margin-top:1.2rem"><h2 class="display">Ton duo <span class="lime">prêt à jouer</span></h2>';
+          h += '<p class="desc">Plans d\'arme ouverts, codes copiables en un toucher. Mets l\'étoile ☆ pour garder tes armes en favori.</p>';
           h += '<div class="grid">' +
             cardHTML(p, { big: true, tag: "Arme principale", ctx: "adv" }) +
-            cardHTML(s2, { big: true, tag: "Arme secondaire", ctx: "adv" }) + "</div>";
-          if (alt) {
-            h += '<h3 class="alt-title">Alternative si tu n\'aimes pas la ' + esc(p.name) + "</h3>";
-            h += '<div class="grid">' + cardHTML(alt, { ctx: "alt" }) + "</div>";
-          }
-          h += "</section>";
+            cardHTML(s2, { big: true, tag: "Arme secondaire", ctx: "adv" }) + '</div></section>';
+          h += '<div class="adv-actions">';
+          h += '<button type="button" class="soft clip" data-adv-alt="1">🔀 Autre arme principale</button>';
+          h += '<button type="button" class="main clip" data-adv-restart="1">↺ Recommencer</button>';
+          h += '</div>';
         }
-        h += "</div>";
+        h += '</section></div>';
         return h;
       }
 
@@ -615,7 +708,7 @@
       });
 
       document.addEventListener("click", function (e) {
-        var el = e.target.closest("[data-view],[data-fav],[data-copy],[data-plan],[data-role],[data-style],[data-advisor-game],[data-goto],#clear-search,#reset-filters");
+        var el = e.target.closest("[data-view],[data-fav],[data-copy],[data-plan],[data-role],[data-adv-game],[data-adv-style],[data-adv-pref],[data-adv-back],[data-adv-alt],[data-adv-restart],[data-goto],#clear-search,#reset-filters");
         if (!el) return;
         if (el.hasAttribute("data-view")) {
           state.view = el.getAttribute("data-view");
@@ -641,12 +734,28 @@
         } else if (el.hasAttribute("data-role")) {
           state.role = el.getAttribute("data-role");
           render(true);
-        } else if (el.hasAttribute("data-style")) {
-          state.styleId = el.getAttribute("data-style");
+        } else if (el.hasAttribute("data-adv-game")) {
+          state.advisorGame = el.getAttribute("data-adv-game");
+          state.advStep = 1; state.advAlt = 0;
+          render(false); window.scrollTo(0, 0);
+        } else if (el.hasAttribute("data-adv-style")) {
+          state.styleId = el.getAttribute("data-adv-style");
+          state.advStep = 2; state.advAlt = 0;
+          render(false); window.scrollTo(0, 0);
+        } else if (el.hasAttribute("data-adv-pref")) {
+          state.advPref = el.getAttribute("data-adv-pref");
+          state.advStep = 3; state.advAlt = 0;
+          render(false); window.scrollTo(0, 0);
+        } else if (el.hasAttribute("data-adv-back")) {
+          state.advStep = parseInt(el.getAttribute("data-adv-back"), 10);
+          render(false); window.scrollTo(0, 0);
+        } else if (el.hasAttribute("data-adv-alt")) {
+          state.advAlt = state.advAlt >= 2 ? 0 : state.advAlt + 1;
           render(true);
-        } else if (el.hasAttribute("data-advisor-game")) {
-          state.advisorGame = el.getAttribute("data-advisor-game");
-          render(true);
+          showToast("Nouvelle arme principale proposée !");
+        } else if (el.hasAttribute("data-adv-restart")) {
+          state.advStep = 0; state.advAlt = 0;
+          render(false); window.scrollTo(0, 0);
         } else if (el.id === "clear-search" || el.id === "reset-filters") {
           state.search = "";
           if (el.id === "reset-filters") state.role = "toutes";
