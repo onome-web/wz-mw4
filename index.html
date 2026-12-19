@@ -212,7 +212,7 @@
       nav.tabs { position: fixed; inset-inline: 0; bottom: 0; z-index: 30; border-top: 1px solid var(--border);
         background: rgba(12,16,13,.97); backdrop-filter: blur(6px);
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
-      nav.tabs .in { margin: 0 auto; max-width: 48rem; display: grid; grid-template-columns: repeat(4, 1fr); }
+      nav.tabs .in { margin: 0 auto; max-width: 48rem; display: grid; grid-template-columns: repeat(5, 1fr); }
       nav.tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
         min-height: 3.6rem; padding: .55rem .25rem; font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
       nav.tabs button .ic { font-size: 1rem; line-height: 1; }
@@ -273,6 +273,30 @@
         .hero-in, main, footer.note, nav.tabs .in { max-width: 100rem; }
         header.hero { min-height: 24rem; }
       }
+
+      /* ---------- Maps ---------- */
+      .map-chips { display: flex; gap: .5rem; flex-wrap: wrap; margin: .8rem 0; }
+      .map-chips button { padding: .55rem .9rem; border: 1px solid var(--border); background: var(--surface); font-weight: 800; }
+      .map-chips button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+      .map-stage { position: relative; overflow: hidden; border: 1px solid var(--border); background: #0a1418; height: min(72vh, 44rem); min-height: 24rem; touch-action: none; cursor: grab; }
+      .map-stage:active { cursor: grabbing; }
+      .map-stage:fullscreen { height: 100%; }
+      .map-world { position: absolute; left: 50%; top: 50%; width: 1000px; height: 1000px; transform-origin: 0 0; }
+      .map-world svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .poi { position: absolute; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; padding: 4px; z-index: 2; }
+      .poi .pin { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
+      .poi.hot .pin { background: var(--red); width: 22px; height: 22px; }
+      .poi .lbl { font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 1px 4px #000, 0 0 8px #000; white-space: nowrap; }
+      .poi[aria-pressed="true"] .pin { background: var(--lime); }
+      .map-tools { position: absolute; right: .6rem; top: .6rem; z-index: 5; display: flex; flex-direction: column; gap: .4rem; }
+      .map-tools button { width: 2.9rem; height: 2.9rem; min-height: 2.9rem; background: rgba(12,16,13,.88); border: 1px solid var(--border); color: var(--text); font-size: 1.15rem; font-weight: 900; }
+      .map-hint { position: absolute; left: .6rem; bottom: .6rem; z-index: 5; background: rgba(12,16,13,.85); border: 1px solid var(--border); padding: .35rem .6rem; font-size: .8rem; font-weight: 700; }
+      .poi-info { margin-top: .8rem; border: 1px solid var(--border); background: var(--surface); padding: 1rem; }
+      .poi-info h3 { margin: 0 0 .3rem; }
+      .map-links { display: grid; gap: .6rem; margin-top: .8rem; }
+      @media (min-width: 64rem) { .map-links { grid-template-columns: repeat(2, 1fr); } }
+      .map-links a { display: block; border: 1px solid var(--border); background: var(--surface); padding: .9rem 1rem; text-decoration: none; font-weight: 800; }
+      .map-links a span { display: block; color: var(--dim); font-weight: 600; font-size: .88rem; margin-top: .2rem; }
     </style>
   </head>
   <body>
@@ -422,7 +446,7 @@
       ];
       var EASY = ["Cronen Osprey", "Han 86", "M4", "VEL 46", "Axion"];
 
-      var state = { view: "warzone", search: "", role: "toutes", styleId: "equilibre", advisorGame: "warzone", advStep: 0, advPref: "meta", advAlt: 0 };
+      var state = { view: "warzone", mapId: "hajin", poi: null, search: "", role: "toutes", styleId: "equilibre", advisorGame: "warzone", advStep: 0, advPref: "meta", advAlt: 0 };
       var favs = {};
       try { favs = JSON.parse(localStorage.getItem("meta-warzone-favs") || "{}") || {}; } catch (e) { favs = {}; }
       function saveFavs() { try { localStorage.setItem("meta-warzone-favs", JSON.stringify(favs)); } catch (e) {} }
@@ -668,7 +692,145 @@
         return h;
       }
 
-      var TABS = [["warzone", "WZ", "Warzone"], ["mw4", "MW4", "MW4 Multi"], ["conseiller", "◎", "Conseiller"], ["favoris", "★", "Favoris"]];
+
+      /* ---------- Maps interactives (schémas dessinés par nous, pas d'image Activision) ---------- */
+      var MAPS = [
+        { id: "hajin", name: "Hajin", mode: "Warzone · Battle Royale", desc: "La grande carte de la Saison 1, entre Corée du Nord et du Sud. 13 zones principales. Verdansk revient en Saison 2.",
+          land: "M90,180 L300,60 L620,40 L900,140 L950,420 L860,760 L620,940 L300,920 L90,700 L50,420 Z",
+          pois: [
+            ["14th Political Prison",14,18,0,"Prison fortifiée au nord-ouest, gros loot mais très disputée."],
+            ["Chang-san Air Base",13,42,1,"Base aérienne à l'ouest, bunker souterrain énorme. Hot drop."],
+            ["Deadtown",18,72,0,"Ville abandonnée au sud-ouest, calme pour commencer."],
+            ["Imjin Farmland",34,85,0,"Rizières au sud, longues lignes de vue, moulin central."],
+            ["Cheongun Village",42,15,0,"Village frontalier au nord, casino Heavenly Luck en hauteur."],
+            ["Mirae General Hospital",56,24,0,"Grand hôpital au nord-centre, combats rapprochés dans les étages."],
+            ["Cheonwang Peak Array",52,48,0,"Sommet central avec antennes : la meilleure vue de la carte."],
+            ["Haneul Nuclear Reactor",83,19,1,"Réacteur nucléaire au nord-est, loot énorme, zone radioactive."],
+            ["NuriGO Mall",72,37,0,"Centre commercial au nord-est de Hajin City, mall souterrain."],
+            ["The Grid",66,57,1,"Centre-ville fortifié, tours et toits. Le hot drop de la ville."],
+            ["Songdo Wharf",88,53,0,"Port à l'est, marché et phare, plus calme."],
+            ["Wolves Stadium",62,77,0,"Stade de baseball en ruine au sud de la ville."],
+            ["Hajin River Heights",81,85,0,"Immeubles au sud-est, près de la rivière."]
+          ],
+          links: [["Carte détaillée de Hajin (mw4map.com)","https://mw4map.com/warzone-hajin-map/","Chaque zone avec sa page détaillée."]] },
+        { id: "zodiac", name: "Zodiac", mode: "Warzone · Résurgence", desc: "La nouvelle carte Résurgence de la Saison 1 : usine de drones, 10 zones, tunnels et trains en mouvement à Trackline.",
+          land: "M140,120 L560,60 L880,220 L920,620 L700,900 L280,920 L80,640 L70,300 Z",
+          pois: [
+            ["Admin",30,24,1,"Bâtiment admin : scanner biométrique, 2 buy stations et un hélicoptère."],
+            ["Cooling",62,18,0,"Zone de refroidissement au nord, scanner biométrique proche."],
+            ["Solar",78,38,0,"Panneaux solaires à l'est. Le tunnel sous le pont au sud est un top drop."],
+            ["Trackline",50,44,1,"Voies ferrées au centre avec trains en mouvement. Très disputé."],
+            ["R&D",24,52,0,"Recherche et développement à l'ouest, bon couvert, 2 buy stations."],
+            ["Sentinel",74,62,0,"Tour de contrôle au sud-est, vue sur la moitié de la carte."],
+            ["Furnace",44,68,0,"Four industriel au centre-sud, combats rapprochés."],
+            ["Depot",18,80,0,"Dépôt au sud-ouest, drop calme pour s'équiper."],
+            ["Dispatch",58,84,0,"Centre de dispatch au sud, rotations rapides."],
+            ["Old Mines",84,82,0,"Anciennes mines au sud-est, tunnels et embuscades."]
+          ],
+          links: [["Carte interactive Zodiac (COD Central)","https://codcentral.net/blog/warzone-zodiac-map/","Tous les POI, buy stations, scanners biométriques et véhicules, zoomable."]] },
+        { id: "rebirth", name: "Rebirth Island", mode: "Warzone · Résurgence", desc: "L'île prison classique, de retour en Résurgence. Petite, intense, combats partout.",
+          land: "M220,90 L640,60 L860,300 L820,720 L520,920 L200,860 L90,520 L120,240 Z",
+          pois: [
+            ["Bioweapons",34,20,0,"Laboratoire d'armes biologiques au nord."],
+            ["Chemical Engineering",56,16,0,"Usine chimique au nord, toits à tenir."],
+            ["Dock",80,30,0,"Docks à l'est, arrivée par l'eau."],
+            ["Industry",20,42,0,"Zone industrielle à l'ouest."],
+            ["Control Center",66,42,1,"Centre de contrôle, hauteur et loot. Très disputé."],
+            ["Prison",46,52,1,"La prison au centre, le hot drop historique de Rebirth."],
+            ["Headquarters",72,64,0,"Quartier général au sud-est."],
+            ["Living Quarters",28,70,0,"Quartiers d'habitation au sud-ouest, drop plus calme."],
+            ["Factory",50,78,0,"Usine au sud, combats rapprochés."],
+            ["Harbor",80,82,0,"Port au sud-est."],
+            ["Stronghold",16,86,0,"Forteresse au sud-ouest, rotations par l'eau."]
+          ],
+          links: [["Carte interactive Rebirth (MetaRadar)","https://metaradar.gg/warzone/maps/rebirth-island","POI, buy stations et dépôts de munitions."],
+                  ["Carte interactive Verdansk (MetaRadar)","https://metaradar.gg/warzone/maps/verdansk","Verdansk revient en Saison 2 : prépare tes drops."]] }
+      ];
+      var MW4_MAPS = ["Cachette","Coal","Lithium","Lotus","Mumbai","Munition","Nautical","Reactor U92","Rooftops","Sentry","Silkworm","Transit 213","Shipment","Backstab","Canyon","Shoot House","Ministry","Overflow"];
+      function currentMap() { return MAPS.filter(function (m) { return m.id === state.mapId; })[0] || MAPS[0]; }
+      function mapsHTML() {
+        var m = currentMap();
+        var h = '<div class="rise"><section class="blk" style="margin-top:1rem">';
+        h += '<h2 class="display">Maps <span class="yellow">🗺</span></h2>';
+        h += '<p class="desc">Balade-toi dans les cartes Warzone : glisse pour te déplacer, pince ou molette pour zoomer, touche un point pour voir la zone. Schémas dessinés par nous, positions approximatives.</p>';
+        h += '<div class="map-chips">' + MAPS.map(function (x) {
+          return '<button type="button" class="clip" data-map="' + x.id + '" aria-pressed="' + (x.id === m.id) + '">' + esc(x.name) + '</button>';
+        }).join("") + '</div>';
+        h += '<p class="desc"><strong>' + esc(m.name) + '</strong> · ' + esc(m.mode) + '<br>' + esc(m.desc) + '</p>';
+        h += '<div class="map-stage" id="map-stage"><div class="map-world" id="map-world">';
+        h += '<svg viewBox="0 0 1000 1000" aria-hidden="true"><rect width="1000" height="1000" fill="#0d2b3a"/>';
+        for (var i = 100; i < 1000; i += 100) h += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="1000" stroke="rgba(255,255,255,.08)"/><line x1="0" y1="' + i + '" x2="1000" y2="' + i + '" stroke="rgba(255,255,255,.08)"/>';
+        h += '<path d="' + m.land + '" fill="#22301f" stroke="#a3e635" stroke-width="4"/>';
+        h += '<path d="M0,520 C260,470 420,600 640,540 C800,500 920,560 1000,520" fill="none" stroke="#1d5f7a" stroke-width="26" opacity=".65"/>';
+        h += '<path d="M120,880 C340,620 520,520 700,300 C800,180 880,120 960,80" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="7" stroke-dasharray="18 14"/>';
+        h += '</svg>';
+        h += m.pois.map(function (poi, idx) {
+          return '<button type="button" class="poi' + (poi[3] ? " hot" : "") + '" data-poi="' + idx + '" aria-pressed="' + (state.poi === idx) + '" style="left:' + poi[1] + '%;top:' + poi[2] + '%" aria-label="' + esc(poi[0]) + '"><span class="pin"></span><span class="lbl">' + esc(poi[0]) + '</span></button>';
+        }).join("");
+        h += '</div>';
+        h += '<div class="map-tools"><button type="button" id="map-zoom-in" aria-label="Zoomer">+</button><button type="button" id="map-zoom-out" aria-label="Dézoomer">−</button><button type="button" id="map-reset" aria-label="Recentrer">⌂</button><button type="button" id="map-full" aria-label="Plein écran">⛶</button></div>';
+        h += '<div class="map-hint">Glisse · pince pour zoomer · 🔴 hot drop</div></div>';
+        var sel = state.poi != null ? m.pois[state.poi] : null;
+        h += '<div class="poi-info">' + (sel
+          ? '<h3 class="display">' + esc(sel[0]) + (sel[3] ? ' 🔴' : '') + '</h3><p class="desc" style="margin:0">' + esc(sel[4]) + '</p>'
+          : '<h3 class="display">Choisis une zone</h3><p class="desc" style="margin:0">Touche un point sur la carte pour voir ce qu\'il y a là-bas. Les points rouges sont les hot drops : gros loot, gros danger.</p>') + '</div>';
+        h += '<h3 class="fav-game-title display">Cartes détaillées des autres sites</h3><div class="map-links">';
+        MAPS.forEach(function (x) { x.links.forEach(function (l) {
+          h += '<a href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '<span>' + esc(l[2]) + '</span></a>';
+        }); });
+        h += '</div>';
+        h += '<h3 class="fav-game-title display">Maps MW4 Multi (6v6)</h3><p class="desc">' + MW4_MAPS.join(" · ") + '</p>';
+        h += '<p class="desc">Pas encore de plan détaillé pour le multi : dis-moi quelles maps tu veux en premier et je les ajoute.</p>';
+        h += '</section></div>';
+        return h;
+      }
+      function initMap() {
+        var stage = document.getElementById("map-stage"), world = document.getElementById("map-world");
+        if (!stage || !world) return;
+        var scale = Math.max(stage.clientWidth, stage.clientHeight) / 1000, base = scale, tx = 0, ty = 0;
+        var pointers = {}, lastDist = 0, moved = 0;
+        function apply() {
+          var w = 1000 * scale, hgt = 1000 * scale;
+          tx = Math.min(w / 2 - 60, Math.max(-(w / 2 - 60), tx));
+          ty = Math.min(hgt / 2 - 60, Math.max(-(hgt / 2 - 60), ty));
+          world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ") translate(-500px,-500px)";
+        }
+        function zoom(f) { scale = Math.min(base * 6, Math.max(base * 0.7, scale * f)); apply(); }
+        apply();
+        stage.addEventListener("pointerdown", function (e) { pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = 0; stage.setPointerCapture(e.pointerId); });
+        stage.addEventListener("pointermove", function (e) {
+          var prev = pointers[e.pointerId]; if (!prev) return;
+          var ids = Object.keys(pointers);
+          if (ids.length === 2) {
+            pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+            var a = pointers[ids[0]], b = pointers[ids[1]];
+            var d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (lastDist) zoom(d / lastDist);
+            lastDist = d; moved += 10;
+          } else {
+            tx += e.clientX - prev.x; ty += e.clientY - prev.y;
+            moved += Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
+            pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+            apply();
+          }
+        });
+        function endPointer(e) { delete pointers[e.pointerId]; if (Object.keys(pointers).length < 2) lastDist = 0; }
+        stage.addEventListener("pointerup", endPointer);
+        stage.addEventListener("pointercancel", endPointer);
+        stage.addEventListener("wheel", function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false });
+        stage.addEventListener("dblclick", function (e) { if (!e.target.closest(".poi,.map-tools")) zoom(1.6); });
+        stage.addEventListener("click", function (e) { if (moved > 8 && e.target.closest(".poi")) { e.stopPropagation(); e.preventDefault(); } moved = 0; }, true);
+        document.getElementById("map-zoom-in").addEventListener("click", function () { zoom(1.4); });
+        document.getElementById("map-zoom-out").addEventListener("click", function () { zoom(0.72); });
+        document.getElementById("map-reset").addEventListener("click", function () { scale = base; tx = 0; ty = 0; apply(); });
+        document.getElementById("map-full").addEventListener("click", function () {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else if (stage.requestFullscreen) stage.requestFullscreen();
+          setTimeout(function () { base = Math.max(stage.clientWidth, stage.clientHeight) / 1000; if (scale < base) scale = base; apply(); }, 350);
+        });
+      }
+
+      var TABS = [["warzone", "WZ", "Warzone"], ["mw4", "MW4", "MW4 Multi"], ["conseiller", "◎", "Conseiller"], ["maps", "🗺", "Maps"], ["favoris", "★", "Favoris"]];
       function renderTabs() {
         var n = favCount();
         document.getElementById("tabs").innerHTML = TABS.map(function (t) {
@@ -683,6 +845,7 @@
         var app = document.getElementById("app");
         if (state.view === "warzone" || state.view === "mw4") app.innerHTML = metaViewHTML(state.view);
         else if (state.view === "conseiller") app.innerHTML = advisorHTML();
+        else if (state.view === "maps") { app.innerHTML = mapsHTML(); initMap(); }
         else app.innerHTML = favsHTML();
         renderTabs();
         var search = document.getElementById("search");
@@ -752,7 +915,7 @@
       });
 
       document.addEventListener("click", function (e) {
-        var el = e.target.closest("[data-view],[data-fav],[data-copy],[data-plan],[data-role],[data-adv-game],[data-adv-style],[data-adv-pref],[data-adv-back],[data-adv-alt],[data-adv-restart],[data-goto],#clear-search,#reset-filters");
+        var el = e.target.closest("[data-view],[data-fav],[data-copy],[data-plan],[data-role],[data-adv-game],[data-adv-style],[data-adv-pref],[data-adv-back],[data-adv-alt],[data-adv-restart],[data-goto],[data-map],[data-poi],#clear-search,#reset-filters");
         if (!el) return;
         if (el.hasAttribute("data-view")) {
           state.view = el.getAttribute("data-view");
@@ -763,6 +926,12 @@
           state.view = el.getAttribute("data-goto");
           render(false);
           window.scrollTo(0, 0);
+        } else if (el.hasAttribute("data-map")) {
+          state.mapId = el.getAttribute("data-map"); state.poi = null;
+          render(true);
+        } else if (el.hasAttribute("data-poi")) {
+          state.poi = parseInt(el.getAttribute("data-poi"), 10);
+          render(true);
         } else if (el.hasAttribute("data-fav")) {
           var k = el.getAttribute("data-fav");
           if (favs[k]) delete favs[k]; else favs[k] = true;
